@@ -328,6 +328,15 @@ if __name__ == "__main__":
     R_ref = None
     t_ref = None
 
+    # 1. find the best match initially
+    # 2. triangulate
+    # 3. register new image (find the most 2d to 3d features match with the existing 3D points)
+    # 4. triangulate new 3d points
+    # 5. run local bundle adjustment (optimization)
+    # 6. filter outliers (remove points with high reprojection error)
+    # 7. repeat step 3 to 6 
+    # 8. global bundle adjustment
+
     for i in range(len(imgs)):
         if i <= 1:
             if i == 0:
