@@ -17,13 +17,14 @@
 2. form the disparity map by block matching
 3. form the depth map using the disparity map
 
-## sample result
-## demo (epipolar geometry)
+## sample results
+## `demo.py`
 
-### epipolar search
+### `epipolar_search.py`
+![](img_res/es_artroom1.png)
+![](img_res/es_bandsaw1.png)
 
-
-### block matching
+### `block_matching.py`
 ![](img_res/bm_artroom1.png)
 ![](img_res/bm_bandsaw1.png)
 

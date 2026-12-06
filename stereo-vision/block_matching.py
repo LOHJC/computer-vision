@@ -196,7 +196,6 @@ def triangulate_points(points_left, points_right, K_left, K_right, R, T):
 
 
 if __name__ == "__main__":
-    # use arg parse to decide the IMG_ROOT_PATH, and resize factor and matching threshold
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "--img_root", default="artroom1", help="Root path for the images"

@@ -2,14 +2,7 @@ import cv2 as cv
 import numpy as np
 import re
 import matplotlib.pyplot as plt
-from mpl_toolkits.mplot3d import Axes3D
-
-IMG_ROOT_PATH = "artroom1"
-IMG_LEFT_PATH = f"{IMG_ROOT_PATH}/im0.png"
-IMG_RIGHT_PATH = f"{IMG_ROOT_PATH}/im1.png"
-CALIB_PATH = f"{IMG_ROOT_PATH}/calib.txt"
-RESIZE_FACTOR = 1.0
-MATCHING_THRESHOLD = 0.5  # 0.7
+import argparse
 
 
 # read the calib.txt
@@ -191,18 +184,41 @@ def epipolar_search(img_left, img_right, fund_mat, left_seed_points):
             cv.circle(img_left_copy, pt_left, 10, pt_color, -1)
             cv.circle(img_right_copy, best_pt_right, 10, pt_color, -1)
 
-    cv.namedWindow("Left Image with Matches", cv.WINDOW_NORMAL)
-    cv.namedWindow("Right Image with Matches", cv.WINDOW_NORMAL)
+    fig, (ax_left, ax_right) = plt.subplots(1, 2, figsize=(12, 6))
+    ax_left.imshow(cv.cvtColor(img_left_copy, cv.COLOR_BGR2RGB))
+    ax_left.set_title("Left Image with Matches")
+    ax_left.axis("off")
 
-    cv.imshow("Left Image with Matches", img_left_copy)
-    cv.imshow("Right Image with Matches", img_right_copy)
-    cv.waitKey(0)
-    cv.destroyAllWindows()
+    ax_right.imshow(cv.cvtColor(img_right_copy, cv.COLOR_BGR2RGB))
+    ax_right.set_title("Right Image with Matches")
+    ax_right.axis("off")
+
+    plt.tight_layout()
+    plt.show()
 
     print(f"Number of matches found: {len(matches)}")
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--img_root", default="artroom1", help="Root path for the images"
+    )
+    parser.add_argument(
+        "--resize_factor", type=float, default=1.0, help="Resize factor for the images"
+    )
+    parser.add_argument(
+        "--threshold", type=float, default=0.5, help="Matching threshold"
+    )
+    args = parser.parse_args()
+
+    IMG_ROOT_PATH = args.img_root
+    IMG_LEFT_PATH = f"{IMG_ROOT_PATH}/im0.png"
+    IMG_RIGHT_PATH = f"{IMG_ROOT_PATH}/im1.png"
+    CALIB_PATH = f"{IMG_ROOT_PATH}/calib.txt"
+    RESIZE_FACTOR = args.resize_factor
+    MATCHING_THRESHOLD = args.threshold
+
     img_left = load_image(IMG_LEFT_PATH, resize_factor=RESIZE_FACTOR)
     img_right = load_image(IMG_RIGHT_PATH, resize_factor=RESIZE_FACTOR)
     img_left_K, img_right_K = load_K()
