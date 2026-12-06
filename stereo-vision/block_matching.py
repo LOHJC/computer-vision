@@ -1,15 +1,8 @@
 import cv2 as cv
 import numpy as np
 import re
+import argparse
 import matplotlib.pyplot as plt
-from mpl_toolkits.mplot3d import Axes3D
-
-IMG_ROOT_PATH = "artroom1"
-IMG_LEFT_PATH = f"{IMG_ROOT_PATH}/im0.png"
-IMG_RIGHT_PATH = f"{IMG_ROOT_PATH}/im1.png"
-CALIB_PATH = f"{IMG_ROOT_PATH}/calib.txt"
-RESIZE_FACTOR = 1.0
-MATCHING_THRESHOLD = 0.5  # 0.7
 
 
 # read the calib.txt
@@ -203,6 +196,26 @@ def triangulate_points(points_left, points_right, K_left, K_right, R, T):
 
 
 if __name__ == "__main__":
+    # use arg parse to decide the IMG_ROOT_PATH, and resize factor and matching threshold
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--img_root", default="artroom1", help="Root path for the images"
+    )
+    parser.add_argument(
+        "--resize_factor", type=float, default=1.0, help="Resize factor for the images"
+    )
+    parser.add_argument(
+        "--threshold", type=float, default=0.5, help="Matching threshold"
+    )
+    args = parser.parse_args()
+
+    IMG_ROOT_PATH = args.img_root
+    IMG_LEFT_PATH = f"{IMG_ROOT_PATH}/im0.png"
+    IMG_RIGHT_PATH = f"{IMG_ROOT_PATH}/im1.png"
+    CALIB_PATH = f"{IMG_ROOT_PATH}/calib.txt"
+    RESIZE_FACTOR = args.resize_factor
+    MATCHING_THRESHOLD = args.threshold
+
     img_left = load_image(IMG_LEFT_PATH, resize_factor=RESIZE_FACTOR)
     img_right = load_image(IMG_RIGHT_PATH, resize_factor=RESIZE_FACTOR)
     img_left_K, img_right_K = load_K()
