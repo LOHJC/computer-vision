@@ -17,6 +17,17 @@
 2. form the disparity map by block matching
 3. form the depth map using the disparity map
 
+## sample result
+## demo (epipolar geometry)
+
+### epipolar search
+
+
+### block matching
+![](img_res/bm_artroom1.png)
+![](img_res/bm_bandsaw1.png)
+
+
 ## dataset
 - https://vision.middlebury.edu/stereo/data/scenes2021/
 - ~~https://www.eth3d.net/datasets~~
