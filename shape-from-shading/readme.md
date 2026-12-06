@@ -16,3 +16,6 @@
 4. surface normal estimation
 5. depth integration
 6. 3d shape output
+
+## dataset
+- https://vision.seas.harvard.edu/qsfs/RealImages.html
