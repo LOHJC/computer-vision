@@ -305,9 +305,6 @@ if __name__ == "__main__":
         min_disp=int(disp_min),
         max_disp=int(disp_max),
     )
-    plt.imshow(disparity)
-    plt.colorbar()
-    plt.show()
 
     # form 3d depth map
     focal_length = img_left_K[0, 0]
@@ -321,6 +318,16 @@ if __name__ == "__main__":
     depth, depth_min, depth_max = compute_depth_map(
         disparity, focal_length, baseline, disp_min, disp_max
     )
-    plt.imshow(depth, cmap="jet_r", vmin=depth_min, vmax=depth_max)
-    plt.colorbar(label="Depth (mm)")
+
+    fig, axes = plt.subplots(1, 2, figsize=(14, 6))
+
+    disparity_image = axes[0].imshow(disparity)
+    axes[0].set_title("Disparity Map")
+    fig.colorbar(disparity_image, ax=axes[0])
+
+    depth_image = axes[1].imshow(depth, cmap="jet_r", vmin=depth_min, vmax=depth_max)
+    axes[1].set_title("Depth Map")
+    fig.colorbar(depth_image, ax=axes[1], label="Depth (mm)")
+
+    fig.tight_layout()
     plt.show()
