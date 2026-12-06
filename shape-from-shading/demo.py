@@ -85,22 +85,4 @@ if __name__ == "__main__":
         depth = -depth
     depth_norm = cv.normalize(depth, None, 0, 255, cv.NORM_MINMAX).astype(np.uint8)
 
-    # visualize in point cloud
-    visualize_norm = True
-    if visualize_norm:
-        h, w = depth_norm.shape
-        X, Y = np.meshgrid(np.arange(w), np.arange(h))
-        Z = depth_norm
-    else:
-        h, w = depth.shape
-        X, Y = np.meshgrid(np.arange(w), np.arange(h))
-        Z = depth
-
-    points = np.vstack((X.flatten(), Y.flatten(), Z.flatten())).T
-    pcd = o3d.geometry.PointCloud()
-    pcd.points = o3d.utility.Vector3dVector(points)
-    img_rgb = cv.cvtColor(img, cv.COLOR_BGR2RGB)
-    colors = img_rgb.reshape(-1, 3) / 255.0
-    pcd.colors = o3d.utility.Vector3dVector(colors)
-
-    o3d.visualization.draw_geometries([pcd])
+    # TODO: show the depth map and color map in pyplot
