@@ -4,17 +4,7 @@ from scipy.ndimage import gaussian_filter, convolve
 import matplotlib.pyplot as plt
 import os
 import cv2 as cv
-
-
-ANIMAL = "cat"
-IMG_IDX = 15  # starts from 1, up to 20 (inclusive)
-IMG = f"imgs/{ANIMAL}/Objects/image_{IMG_IDX:02d}.png"
-LIGHT_DIR_FILE = f"imgs/{ANIMAL}/light_directions.txt"
-with open(LIGHT_DIR_FILE, "r") as f:
-    light_dirs = [list(map(float, line.split())) for line in f.readlines()]
-    light_dirs = np.matrix(
-        [[x, y, z] for x, y, z in zip(light_dirs[0], light_dirs[1], light_dirs[2])]
-    )
+import argparse
 
 
 def load_and_normalize_image(image_path, smooth_sigma=1.0):
@@ -122,6 +112,21 @@ def frankot_chellappa(p, q):
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--animal", default="cat", help="Animal name")
+    parser.add_argument("--img_idx", type=int, default=15, help="Image index")
+    args = parser.parse_args()
+
+    ANIMAL = args.animal
+    IMG_IDX = max(1, min(20, args.img_idx))
+    IMG = f"imgs/{ANIMAL}/Objects/image_{IMG_IDX:02d}.png"
+    LIGHT_DIR_FILE = f"imgs/{ANIMAL}/light_directions.txt"
+    with open(LIGHT_DIR_FILE, "r") as f:
+        light_dirs = [list(map(float, line.split())) for line in f.readlines()]
+        light_dirs = np.matrix(
+            [[x, y, z] for x, y, z in zip(light_dirs[0], light_dirs[1], light_dirs[2])]
+        )
+
     I = load_and_normalize_image(IMG, smooth_sigma=1.0)
     L_vec = np.asarray(light_dirs[IMG_IDX - 1]).reshape(3)
 

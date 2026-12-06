@@ -4,16 +4,7 @@ import matplotlib.pyplot as plt
 import open3d as o3d
 from scipy.fftpack import dst, idst
 import os
-
-ANIMAL = "cat"
-IMG_IDX = 15  # starts from 1, up to 20 (inclusive)
-IMG = f"imgs/{ANIMAL}/Objects/image_{IMG_IDX:02d}.png"
-LIGHT_DIR_FILE = f"imgs/{ANIMAL}/light_directions.txt"
-with open(LIGHT_DIR_FILE, "r") as f:
-    light_dirs = [list(map(float, line.split())) for line in f.readlines()]
-    light_dirs = np.matrix(
-        [[x, y, z] for x, y, z in zip(light_dirs[0], light_dirs[1], light_dirs[2])]
-    )
+import argparse
 
 
 def poisson_solver(p, q):
@@ -48,6 +39,21 @@ def poisson_solver(p, q):
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--animal", default="cat", help="Animal name")
+    parser.add_argument("--img_idx", type=int, default=15, help="Image index")
+    args = parser.parse_args()
+
+    ANIMAL = args.animal
+    IMG_IDX = max(1, min(20, args.img_idx))
+    IMG = f"imgs/{ANIMAL}/Objects/image_{IMG_IDX:02d}.png"
+    LIGHT_DIR_FILE = f"imgs/{ANIMAL}/light_directions.txt"
+    with open(LIGHT_DIR_FILE, "r") as f:
+        light_dirs = [list(map(float, line.split())) for line in f.readlines()]
+        light_dirs = np.matrix(
+            [[x, y, z] for x, y, z in zip(light_dirs[0], light_dirs[1], light_dirs[2])]
+        )
+
     # load image and convert to grayscale
     img = cv.imread(IMG)
     img_gray = cv.cvtColor(img, cv.COLOR_BGR2GRAY)
