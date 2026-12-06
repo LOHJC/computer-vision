@@ -1,15 +1,8 @@
 import cv2 as cv
 import numpy as np
 import re
-import matplotlib.pyplot as plt
-from mpl_toolkits.mplot3d import Axes3D
-
-IMG_ROOT_PATH = "ladder1"
-IMG_LEFT_PATH = f"{IMG_ROOT_PATH}/im0.png"
-IMG_RIGHT_PATH = f"{IMG_ROOT_PATH}/im1.png"
-CALIB_PATH = f"{IMG_ROOT_PATH}/calib.txt"
-RESIZE_FACTOR = 1.0
-MATCHING_THRESHOLD = 0.5  # 0.7
+import open3d as o3d
+import argparse
 
 
 def auto_select_pose_and_points(
@@ -45,6 +38,7 @@ def auto_select_pose_and_points(
             R1,
             t1,
         )
+        p3D_1 = np.hstack((p3D_1, points_left[valid1][valid_pose1]))
 
         results[1] = {
             "R": R1,
@@ -84,6 +78,7 @@ def auto_select_pose_and_points(
             R2,
             t2,
         )
+        p3D_2 = np.hstack((p3D_2, points_left[valid2][valid_pose2]))
 
         results[2] = {
             "R": R2,
@@ -263,6 +258,25 @@ def draw_epilines(img1, img2, pts1, pts2, lines):
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--img_root", default="ladder1", help="Root path for the images"
+    )
+    parser.add_argument(
+        "--resize_factor", type=float, default=1.0, help="Resize factor for the images"
+    )
+    parser.add_argument(
+        "--threshold", type=float, default=0.5, help="Matching threshold"
+    )
+    args = parser.parse_args()
+
+    IMG_ROOT_PATH = args.img_root
+    IMG_LEFT_PATH = f"{IMG_ROOT_PATH}/im0.png"
+    IMG_RIGHT_PATH = f"{IMG_ROOT_PATH}/im1.png"
+    CALIB_PATH = f"{IMG_ROOT_PATH}/calib.txt"
+    RESIZE_FACTOR = args.resize_factor
+    MATCHING_THRESHOLD = args.threshold
+
     img_left = load_image(IMG_LEFT_PATH, resize_factor=RESIZE_FACTOR)
     img_right = load_image(IMG_RIGHT_PATH, resize_factor=RESIZE_FACTOR)
     img_left_K, img_right_K = load_K()
@@ -331,25 +345,37 @@ if __name__ == "__main__":
     print(f"Rotation Matrix (R):\n{R}")
     print(f"Translation Vector (t):\n{t}")
 
-    # show  3d result
-    fig = plt.figure(figsize=(10, 8))
-    ax = fig.add_subplot(111, projection="3d")
+    # show 3d result using the original left-image colors
+    img_left_color = cv.imread(IMG_LEFT_PATH, cv.IMREAD_COLOR)
+    if RESIZE_FACTOR != 1.0:
+        img_left_color = cv.resize(
+            img_left_color,
+            (0, 0),
+            fx=RESIZE_FACTOR,
+            fy=RESIZE_FACTOR,
+        )
 
-    # Scatter plot configuration
-    # X = Column 0, Y = Column 1, Z = Column 2
-    ax.scatter(
-        points_3D[:, 0],
-        points_3D[:, 1],
-        points_3D[:, 2],
-        c=points_3D[:, 2],
+    point_colors = []
+    for x, y in points_3D[:, 3:5]:
+        px = np.clip(int(round(x)), 0, img_left_color.shape[1] - 1)
+        py = np.clip(int(round(y)), 0, img_left_color.shape[0] - 1)
+        point_colors.append(img_left_color[py, px, ::-1] / 255.0)
+    point_colors = np.asarray(point_colors)
+
+    point_cloud = o3d.geometry.PointCloud()
+    point_cloud.points = o3d.utility.Vector3dVector(points_3D[:, :3])
+    point_cloud.colors = o3d.utility.Vector3dVector(point_colors)
+    rotation = point_cloud.get_rotation_matrix_from_axis_angle(
+        np.array([np.deg2rad(180.0), 0.0, 0.0])
     )
+    point_cloud.rotate(rotation, center=(0.0, 0.0, 0.0))
+    vis = o3d.visualization.Visualizer()
+    vis.create_window(window_name="3D Points Visualization")
+    vis.add_geometry(point_cloud)
 
-    ax.set_xlabel("X Axis")
-    ax.set_ylabel("Y Axis")
-    ax.set_zlabel("Z Axis")
-    ax.set_title("Matplotlib 3D Points Visualization")
+    # Drop the FoV to the 5° minimum to trigger orthographic projection
+    view_control = vis.get_view_control()
+    view_control.change_field_of_view(step=-90)
 
-    # Set initial viewing angle perspective
-    ax.view_init(elev=-90, azim=-90)
-
-    plt.show()
+    vis.run()
+    vis.destroy_window()

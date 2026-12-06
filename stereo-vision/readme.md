@@ -19,6 +19,9 @@
 
 ## sample results
 ## `demo.py`
+| color point cloud                   | depth map point cloud                  |
+| ----------------------------------- | -------------------------------------- |
+| ![](img_res/demo_ladder1_color.png) | ![](img_res/demo_ladder1_depthmap.png) |
 
 ### `epipolar_search.py`
 ![](img_res/es_artroom1.png)
