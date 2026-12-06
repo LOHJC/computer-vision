@@ -4,7 +4,15 @@ import matplotlib.pyplot as plt
 import open3d as o3d
 from scipy.fftpack import dst, idst
 
-IMG = "imgs/I_cat.png"
+ANIMAL = "cat"
+IMG_IDX = 15  # starts from 1, up to 20 (inclusive)
+IMG = f"imgs/{ANIMAL}/Objects/image_{IMG_IDX:02d}.png"
+LIGHT_DIR_FILE = f"imgs/{ANIMAL}/light_directions.txt"
+with open(LIGHT_DIR_FILE, "r") as f:
+    light_dirs = [list(map(float, line.split())) for line in f.readlines()]
+    light_dirs = np.matrix(
+        [[x, y, z] for x, y, z in zip(light_dirs[0], light_dirs[1], light_dirs[2])]
+    )
 
 
 def poisson_solver(p, q):
@@ -47,9 +55,7 @@ if __name__ == "__main__":
     # brightness equation setup
     # I(x,y) = rho * (n(x,y) dot s)
     rho = 1  # assume 1 for simplicity
-    # I(x,y) = (n(x,y) dot s)
-    s = np.array([0, 0, 1])  # light direct from camera
-    # I approximate = nz
+    s = np.asarray(light_dirs[IMG_IDX - 1]).reshape(3)
 
     # surface normal estimation (from image gradient)
     gx = cv.Sobel(img_gray, cv.CV_32F, 1, 0, ksize=3)  # dz/dx
@@ -64,7 +70,7 @@ if __name__ == "__main__":
 
     normals_vis = ((normals + 1) / 2 * 255).astype(np.uint8)
 
-    predicted_intensity = np.sum(normals * s, axis=2)
+    predicted_intensity = np.sum(rho * normals * s, axis=2)
     error = img_gray.astype(np.float32) / 255.0 - predicted_intensity
     print("Mean shading error:", np.mean(np.abs(error)))
 
@@ -85,4 +91,18 @@ if __name__ == "__main__":
         depth = -depth
     depth_norm = cv.normalize(depth, None, 0, 255, cv.NORM_MINMAX).astype(np.uint8)
 
-    # TODO: show the depth map and color map in pyplot
+    # show the depth map and color map in pyplot
+    plt.figure(figsize=(12, 4))
+    plt.subplot(1, 3, 1)
+    plt.imshow(img_gray, cmap="gray")
+    plt.title("Input Image")
+    plt.axis("off")
+    plt.subplot(1, 3, 2)
+    plt.imshow(depth_norm, cmap="jet")
+    plt.title("Depth Map")
+    plt.axis("off")
+    plt.subplot(1, 3, 3)
+    plt.imshow(normals_vis)
+    plt.title("Surface Normals")
+    plt.axis("off")
+    plt.show()
