@@ -3,6 +3,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 import open3d as o3d
 from scipy.fftpack import dst, idst
+import os
 
 ANIMAL = "cat"
 IMG_IDX = 15  # starts from 1, up to 20 (inclusive)
@@ -51,6 +52,17 @@ if __name__ == "__main__":
     img = cv.imread(IMG)
     img_gray = cv.cvtColor(img, cv.COLOR_BGR2GRAY)
     img_gray = cv.GaussianBlur(img_gray, (5, 5), 0)
+    img_gray = img_gray.astype(np.float32) / 255.0
+
+    fg_mask = np.zeros_like(img_gray, dtype=bool)
+    for imgs in os.listdir(f"imgs/{ANIMAL}/Objects/"):
+        if imgs.endswith(".png"):
+            img_path = os.path.join(f"imgs/{ANIMAL}/Objects/", imgs)
+            img = cv.imread(img_path)
+            gray = cv.cvtColor(img, cv.COLOR_BGR2GRAY)
+            _, mask = cv.threshold(gray, 0, 255, cv.THRESH_BINARY + cv.THRESH_OTSU)
+            # Process the mask as needed
+            fg_mask |= mask.astype(bool)
 
     # brightness equation setup
     # I(x,y) = rho * (n(x,y) dot s)
@@ -89,20 +101,42 @@ if __name__ == "__main__":
         # poisson solver
         depth = poisson_solver(p, q)
         depth = -depth
-    depth_norm = cv.normalize(depth, None, 0, 255, cv.NORM_MINMAX).astype(np.uint8)
 
-    # show the depth map and color map in pyplot
-    plt.figure(figsize=(12, 4))
-    plt.subplot(1, 3, 1)
+    depth_norm = np.zeros(img_gray.shape, dtype=np.uint8)
+    d = depth[fg_mask]
+    if d.size and d.max() > d.min():
+        depth_norm[fg_mask] = (
+            (depth[fg_mask] - d.min()) * 255 / (d.max() - d.min())
+        ).astype(np.uint8)
+
+    normals_vis[~fg_mask] = 0
+
+    # show the depth map, normal map, and reconstructed 3D surface in pyplot
+    plt.figure(figsize=(16, 4))
+    plt.subplot(1, 4, 1)
     plt.imshow(img_gray, cmap="gray")
     plt.title("Input Image")
     plt.axis("off")
-    plt.subplot(1, 3, 2)
+    plt.subplot(1, 4, 2)
     plt.imshow(depth_norm, cmap="jet")
     plt.title("Depth Map")
     plt.axis("off")
-    plt.subplot(1, 3, 3)
+    plt.subplot(1, 4, 3)
     plt.imshow(normals_vis)
     plt.title("Surface Normals")
     plt.axis("off")
+
+    ax = plt.subplot(1, 4, 4, projection="3d")
+    stride = max(1, max(img_gray.shape) // 150)
+    yy, xx = np.mgrid[0 : img_gray.shape[0] : stride, 0 : img_gray.shape[1] : stride]
+    zz = depth[::stride, ::stride]
+    mask = fg_mask[::stride, ::stride]
+    zz = np.ma.array(zz, mask=~mask)
+    ax.plot_surface(xx, yy, zz, cmap="jet", linewidth=0, antialiased=False)
+    ax.set_title("Reconstructed 3D Surface")
+    ax.set_xlabel("X")
+    ax.set_ylabel("Y")
+    ax.set_zlabel("Depth")
+
+    plt.tight_layout()
     plt.show()

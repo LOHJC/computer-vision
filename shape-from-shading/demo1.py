@@ -126,9 +126,9 @@ if __name__ == "__main__":
     L_vec = np.asarray(light_dirs[IMG_IDX - 1]).reshape(3)
 
     fg_mask = np.zeros_like(I, dtype=bool)
-    for imgs in os.listdir("imgs/cat/Objects/"):
+    for imgs in os.listdir(f"imgs/{ANIMAL}/Objects/"):
         if imgs.endswith(".png"):
-            img_path = os.path.join("imgs/cat/Objects/", imgs)
+            img_path = os.path.join(f"imgs/{ANIMAL}/Objects/", imgs)
             img = cv.imread(img_path)
             gray = cv.cvtColor(img, cv.COLOR_BGR2GRAY)
             _, mask = cv.threshold(gray, 0, 255, cv.THRESH_BINARY + cv.THRESH_OTSU)
@@ -152,26 +152,37 @@ if __name__ == "__main__":
         Z_est[~mask] = 0.0
 
     # 4. Visualize results
-    fig = plt.figure(figsize=(12, 4))
+    fig = plt.figure(figsize=(16, 4))
 
-    ax1 = fig.add_subplot(1, 3, 1)
+    ax1 = fig.add_subplot(1, 4, 1)
     ax1.imshow(I, cmap="gray")
     ax1.set_title("Input Shaded Image")
     ax1.axis("off")
 
-    ax2 = fig.add_subplot(1, 3, 2)
-    im2 = ax2.imshow(Z_est, cmap="viridis")
+    ax2 = fig.add_subplot(1, 4, 2)
+    im2 = ax2.imshow(Z_est, cmap="jet")
     ax2.set_title("Reconstructed Depth Map Z(x, y)")
     ax2.axis("off")
     fig.colorbar(im2, ax=ax2, fraction=0.046)
 
-    ax3 = fig.add_subplot(1, 3, 3, projection="3d")
+    # Convert the estimated gradients into unit surface normals.
+    norm = np.sqrt(p_est**2 + q_est**2 + 1.0)
+    normal_map = np.stack((-p_est / norm, -q_est / norm, 1.0 / norm), axis=-1)
+    normal_rgb = (normal_map + 1.0) * 0.5
+    normal_rgb[~fg_mask] = 0
+
+    ax3 = fig.add_subplot(1, 4, 3)
+    ax3.imshow(normal_rgb)
+    ax3.set_title("Surface Normal Map")
+    ax3.axis("off")
+
+    ax4 = fig.add_subplot(1, 4, 4, projection="3d")
     step = max(1, I.shape[0] // 64)
     Y_grid, X_grid = np.mgrid[0 : I.shape[0] : step, 0 : I.shape[1] : step]
-    ax3.plot_surface(
-        X_grid, -Y_grid, Z_est[::step, ::step], cmap="viridis", edgecolor="none"
-    )
-    ax3.set_title("3D Surface Reconstruction")
+    Z_grid = Z_est[::step, ::step]
+    Z_grid = np.ma.array(Z_grid, mask=~mask[::step, ::step])
+    ax4.plot_surface(X_grid, -Y_grid, Z_grid, cmap="jet", edgecolor="none")
+    ax4.set_title("3D Surface Reconstruction")
 
     plt.tight_layout()
     plt.show()
