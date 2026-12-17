@@ -61,30 +61,6 @@ def load_image(path, resize_factor=1.0):
     return img
 
 
-def match(img_left, img_right):
-    # Initialize SIFT detector
-    sift = cv.SIFT_create()
-
-    # Detect keypoints and compute descriptors
-    kp_left, des_left = sift.detectAndCompute(img_left, None)
-    kp_right, des_right = sift.detectAndCompute(img_right, None)
-
-    # Use FLANN-based matcher
-    index_params = dict(algorithm=1, trees=5)  # Using KDTree for SIFT
-    search_params = dict(checks=50)
-    flann = cv.FlannBasedMatcher(index_params, search_params)
-
-    matches = flann.knnMatch(des_left, des_right, k=2)
-
-    # Apply Lowe's ratio test
-    good_matches = []
-    for m, n in matches:
-        if m.distance < MATCHING_THRESHOLD * n.distance:
-            good_matches.append(m)
-
-    return kp_left, kp_right, good_matches
-
-
 def block_matching(img_left, img_right, window_size=101, max_disp=64):
     h, w = img_left.shape
     half = window_size // 2
@@ -182,19 +158,6 @@ def compute_depth_map(disparity, focal_length, baseline, disp_min, disp_max):
     return depth_map, depth_min, depth_max
 
 
-def triangulate_points(points_left, points_right, K_left, K_right, R, T):
-    P1 = K_left @ np.hstack((np.eye(3), np.zeros((3, 1))))
-    P2 = K_right @ np.hstack((R, T))
-
-    points_4d = cv.triangulatePoints(P1, P2, points_left.T, points_right.T)
-
-    # Convert 4D homogeneous coordinates back to 3D Cartesian (x, y, z)
-    points_3d = points_4d[:3, :] / points_4d[3, :]
-
-    # Return shape (N, 3) for clean downstream use
-    return points_3d.T
-
-
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument(
@@ -220,46 +183,6 @@ if __name__ == "__main__":
     img_left_K, img_right_K = load_K()
     print(f"img_left_K: {img_left_K}")
     print(f"img_right_K: {img_right_K}")
-
-    # match the images
-    kp_left, kp_right, good_matches = match(img_left, img_right)
-
-    # Extract the coordinates of the matched points
-    points_left = np.float32([kp_left[m.queryIdx].pt for m in good_matches])
-    points_right = np.float32([kp_right[m.trainIdx].pt for m in good_matches])
-    print(f"points_left: {len(points_left)}")
-    print(f"points_right: {len(points_right)}")
-
-    # draw matches
-    draw_match = False
-    if draw_match:
-        img_matches = cv.drawMatches(
-            img_left,
-            kp_left,
-            img_right,
-            kp_right,
-            good_matches,
-            None,
-            flags=cv.DrawMatchesFlags_NOT_DRAW_SINGLE_POINTS,
-        )
-        cv.namedWindow("Matches", cv.WINDOW_NORMAL)
-        cv.namedWindow("Left Image", cv.WINDOW_NORMAL)
-        cv.namedWindow("Right Image", cv.WINDOW_NORMAL)
-
-        cv.imshow("Matches", img_matches)
-        cv.imshow("Left Image", img_left)
-        cv.imshow("Right Image", img_right)
-        cv.waitKey(0)
-        cv.destroyAllWindows()
-
-    # find fundamental matrix
-    fund_matrix, mask = cv.findFundamentalMat(
-        points_left, points_right, cv.FM_RANSAC, 3, 0.99
-    )
-    print(f"Fundamental Matrix:\n{fund_matrix}")
-    points_left = points_left[mask.ravel() == 1]
-    points_right = points_right[mask.ravel() == 1]
-    print(f"Filtered points - Left: {len(points_left)}, Right: {len(points_right)}")
 
     # rectify images
     dist_left = dist_right = np.zeros(5)  # chcked the calib.txt is 0

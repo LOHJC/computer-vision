@@ -10,3 +10,8 @@
 ### `epipolar_search.py`
 ![](img_res/es_artroom1.png)
 ![](img_res/es_bandsaw1.png)
+
+## reference
+### epipolar geometry
+- https://docs.opencv.org/4.x/da/de9/tutorial_py_epipolar_geometry.html
+- https://web.stanford.edu/class/cs231a/course_notes/03-epipolar-geometry.pdf
