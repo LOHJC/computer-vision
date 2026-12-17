@@ -7,7 +7,10 @@
 4. run 3d trianglulation
 
 ## sample results
-## `demo.py`
 | color point cloud                   | depth map point cloud                  |
 | ----------------------------------- | -------------------------------------- |
 | ![](img_res/demo_ladder1_color.png) | ![](img_res/demo_ladder1_depthmap.png) |
+
+
+## dataset
+- https://vision.middlebury.edu/stereo/data/scenes2021/

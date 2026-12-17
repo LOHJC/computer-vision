@@ -280,6 +280,8 @@ if __name__ == "__main__":
     img_left = load_image(IMG_LEFT_PATH, resize_factor=RESIZE_FACTOR)
     img_right = load_image(IMG_RIGHT_PATH, resize_factor=RESIZE_FACTOR)
     img_left_K, img_right_K = load_K()
+    img_left_K[0:2, :] *= RESIZE_FACTOR
+    img_right_K[0:2, :] *= RESIZE_FACTOR
     print(f"img_left_K: {img_left_K}")
     print(f"img_right_K: {img_right_K}")
 
