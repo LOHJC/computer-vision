@@ -54,8 +54,11 @@ def load_disp_min_max():
     return vmin, vmax
 
 
-def load_image(path, resize_factor=1.0):
-    img = cv.imread(path, cv.IMREAD_GRAYSCALE)
+def load_image(path, resize_factor=1.0, color=False):
+    if color:
+        img = cv.imread(path, cv.IMREAD_COLOR)
+    else:
+        img = cv.imread(path, cv.IMREAD_GRAYSCALE)
     if resize_factor != 1.0:
         img = cv.resize(img, (0, 0), fx=resize_factor, fy=resize_factor)
     return img
@@ -180,7 +183,14 @@ if __name__ == "__main__":
 
     img_left = load_image(IMG_LEFT_PATH, resize_factor=RESIZE_FACTOR)
     img_right = load_image(IMG_RIGHT_PATH, resize_factor=RESIZE_FACTOR)
+    img_left_color = load_image(IMG_LEFT_PATH, resize_factor=RESIZE_FACTOR, color=True)
+    img_right_color = load_image(
+        IMG_RIGHT_PATH, resize_factor=RESIZE_FACTOR, color=True
+    )
     img_left_K, img_right_K = load_K()
+    if RESIZE_FACTOR != 1.0:
+        img_left_K[0:2, :] *= RESIZE_FACTOR
+        img_right_K[0:2, :] *= RESIZE_FACTOR
     print(f"img_left_K: {img_left_K}")
     print(f"img_right_K: {img_right_K}")
 
@@ -221,6 +231,8 @@ if __name__ == "__main__":
 
     img_left_rect = cv.remap(img_left, map0x, map0y, cv.INTER_LINEAR)
     img_right_rect = cv.remap(img_right, map1x, map1y, cv.INTER_LINEAR)
+    img_left_color_rect = cv.remap(img_left_color, map0x, map0y, cv.INTER_LINEAR)
+    img_right_color_rect = cv.remap(img_right_color, map1x, map1y, cv.INTER_LINEAR)
 
     show_rectified = False
     if show_rectified:
@@ -233,6 +245,9 @@ if __name__ == "__main__":
 
     # block matching
     disp_min, disp_max = load_disp_min_max()
+    if RESIZE_FACTOR != 1.0:
+        disp_min *= RESIZE_FACTOR
+        disp_max *= RESIZE_FACTOR
     disparity = block_matching_vectorized(
         img_left_rect,
         img_right_rect,
@@ -244,8 +259,6 @@ if __name__ == "__main__":
     # form 3d depth map
     focal_length = img_left_K[0, 0]
     baseline = load_baseline()
-    # if baseline > 10:
-    #     baseline /= 1000
     print(f"Focal Length: {focal_length}")
     print(f"Baseline: {baseline}")
 
@@ -254,15 +267,21 @@ if __name__ == "__main__":
         disparity, focal_length, baseline, disp_min, disp_max
     )
 
-    fig, axes = plt.subplots(1, 2, figsize=(14, 6))
+    # visualize
+    fig, axes = plt.subplots(2, 2, figsize=(14, 6))
 
-    disparity_image = axes[0].imshow(disparity)
-    axes[0].set_title("Disparity Map")
-    fig.colorbar(disparity_image, ax=axes[0])
+    axes[0, 0].imshow(cv.cvtColor(img_left_color_rect, cv.COLOR_BGR2RGB))
+    axes[0, 0].set_title("Left Rectified")
+    axes[0, 1].imshow(cv.cvtColor(img_right_color_rect, cv.COLOR_BGR2RGB))
+    axes[0, 1].set_title("Right Rectified")
 
-    depth_image = axes[1].imshow(depth, cmap="jet_r", vmin=depth_min, vmax=depth_max)
-    axes[1].set_title("Depth Map")
-    fig.colorbar(depth_image, ax=axes[1], label="Depth (mm)")
+    disparity_image = axes[1, 0].imshow(disparity)
+    axes[1, 0].set_title("Disparity Map")
+    fig.colorbar(disparity_image, ax=axes[1, 0])
+
+    depth_image = axes[1, 1].imshow(depth, cmap="jet_r", vmin=depth_min, vmax=depth_max)
+    axes[1, 1].set_title("Depth Map")
+    fig.colorbar(depth_image, ax=axes[1, 1], label="Depth (mm)")
 
     fig.tight_layout()
     plt.show()
